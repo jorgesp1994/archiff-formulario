@@ -77,6 +77,19 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
 .bank dd{margin:0;font-weight:600;word-break:break-word}
 .bank-note{margin:14px 0 0;font-size:14px;line-height:1.5}
 
+.sub{padding-top:20px;border-top:1px solid var(--accent-line)}
+.sub-title{display:block;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.sig-wrap{position:relative;height:190px;border:1px dashed var(--accent);border-radius:12px;background:var(--surface);touch-action:none}
+.sig-wrap canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;cursor:crosshair;touch-action:none}
+.sig-line{position:absolute;left:24px;right:24px;bottom:44px;border-bottom:1px solid var(--accent-line);pointer-events:none}
+.sig-ph{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:13px;color:var(--muted);pointer-events:none}
+.sig-wrap.off{opacity:.4}
+.sig-wrap.off canvas{pointer-events:none;cursor:default}
+.group-invalid .sig-wrap{border:2px solid #C2410C}
+.sig-bar{display:flex;justify-content:flex-end;margin:6px 0 14px}
+.btn-link{background:none;border:0;padding:8px 2px;font:inherit;font-size:14px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.btn-link:disabled{color:var(--muted);cursor:default;text-decoration:none}
+.btn-link:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:4px}
 .chk{display:flex;align-items:flex-start;gap:12px;font-size:14px;line-height:1.5}
 .chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 28px;font:inherit;font-size:16px;font-weight:600;border-radius:999px;cursor:pointer;text-decoration:none;border:1px solid var(--accent)}
@@ -161,6 +174,17 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
         <div class="stack">
           <div><label class="f-label" for="titular">Titular de la cuenta <i class="req">*</i></label>
             <input id="titular" class="f-input" type="text" autocomplete="name" data-pay="1"><span class="err">Escribe el titular de la cuenta.</span></div>
+          <label class="chk"><input type="checkbox" id="titular-otro"><span>La cuenta es de otra persona (por ejemplo, un familiar o una empresa)</span></label>
+          <div class="stack" id="box-titular-dir" hidden>
+            <span class="f-hint" style="margin:0">Indica la dirección del titular de la cuenta. Aparecerá en el mandato SEPA.</span>
+            <div><label class="f-label" for="tit-domicilio">Domicilio del titular <i class="req">*</i></label><input id="tit-domicilio" class="f-input" type="text" placeholder="Calle, número, piso" data-titdir="1"><span class="err">Escribe el domicilio del titular.</span></div>
+            <div class="grid2">
+              <div><label class="f-label" for="tit-poblacion">Población <i class="req">*</i></label><input id="tit-poblacion" class="f-input" type="text" data-titdir="1"><span class="err">Escribe la población.</span></div>
+              <div><label class="f-label" for="tit-provincia">Provincia <i class="req">*</i></label><input id="tit-provincia" class="f-input" type="text" data-titdir="1"><span class="err">Escribe la provincia.</span></div>
+              <div><label class="f-label" for="tit-cp">Código postal <i class="req">*</i></label><input id="tit-cp" class="f-input" type="text" inputmode="numeric" data-titdir="1"><span class="err">Escribe el código postal.</span></div>
+              <div><label class="f-label" for="tit-pais">País <i class="req">*</i></label><input id="tit-pais" class="f-input" type="text" value="España" data-titdir="1"><span class="err">Indica el país.</span></div>
+            </div>
+          </div>
           <div class="grid2">
             <div><label class="f-label" for="iban">IBAN <i class="req">*</i></label>
               <input id="iban" class="f-input" type="text" inputmode="text" autocomplete="off" placeholder="ES00 0000 0000 0000 0000 0000" data-pay="1"><span class="err">Revisa el IBAN: no es correcto.</span></div>
@@ -170,6 +194,19 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
           <div class="group" id="grp-sepa">
             <label class="chk"><input type="checkbox" id="sepa"><span>Autorizo a Archiff a cobrar las cuotas de mi matrícula en esta cuenta mediante domiciliación bancaria. <i class="req">*</i></span></label>
             <span class="err">Necesitamos tu autorización para domiciliar las cuotas.</span>
+          </div>
+          <div class="group sub" id="grp-firma">
+            <span class="sub-title" id="firma-title">Firma del mandato SEPA <i class="req">*</i></span>
+            <span class="f-hint" id="firma-hint">Para domiciliar las cuotas necesitamos tu firma en el mandato SEPA. Firma aquí como titular de la cuenta.</span>
+            <div class="sig-wrap" id="sig-wrap">
+              <canvas id="sig" role="img" aria-labelledby="firma-title" aria-describedby="firma-hint firma-alt"></canvas>
+              <span class="sig-line" aria-hidden="true"></span>
+              <span class="sig-ph" id="sig-ph" aria-hidden="true">Firma aquí con el dedo o con el ratón</span>
+            </div>
+            <div class="sig-bar"><button type="button" class="btn-link" id="sig-clear" disabled>Borrar firma</button></div>
+            <label class="chk"><input type="checkbox" id="firma-manual"><span id="firma-alt">Prefiero imprimirlo y firmarlo a mano</span></label>
+            <span class="f-hint" id="firma-manual-txt" hidden style="margin:8px 0 0 32px">Te enviaremos el mandato por correo. Imprímelo, fírmalo y respóndenos con una foto o un escaneo en un plazo de 7 días.</span>
+            <span class="err">Firma el mandato en el recuadro o marca «Prefiero imprimirlo y firmarlo a mano».</span>
           </div>
         </div>
       </div>
@@ -247,6 +284,7 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     <strong>Datos para la transferencia.</strong> Recuerda hacerla en un plazo máximo de 15 días.
     <dl class="bank" id="bank-done"></dl>
   </div>
+  <div class="send-box" id="done-sepa" hidden></div>
 </section>
 </main>
 
@@ -325,6 +363,78 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
   }
   function cifOk(raw){ return /^[A-Z]\d{7}[A-Z0-9]$/.test(raw.replace(/[\s-]/g, '').toUpperCase()); }
 
+  // ---------- Firma del mandato SEPA (dedo o ratón) ----------
+  // Se guarda como trazos en píxeles CSS; se redibuja al cambiar el tamaño y se exporta recortada en PNG.
+  var sig = (function(){
+    var c = $('sig'), wrap = $('sig-wrap'), ctx = c.getContext('2d'), strokes = [], cur = null, w = 0, h = 0;
+    function style(g){ g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111118'; g.fillStyle = '#111118'; }
+    function drawStroke(g, s){
+      if (s.length === 1){ g.beginPath(); g.arc(s[0][0], s[0][1], 1.4, 0, 7); g.fill(); return; }
+      g.beginPath(); g.moveTo(s[0][0], s[0][1]);
+      for (var i = 1; i < s.length - 1; i++) g.quadraticCurveTo(s[i][0], s[i][1], (s[i][0] + s[i + 1][0]) / 2, (s[i][1] + s[i + 1][1]) / 2);
+      var l = s[s.length - 1]; g.lineTo(l[0], l[1]); g.stroke();
+    }
+    function redraw(){ ctx.clearRect(0, 0, w, h); style(ctx); strokes.forEach(function(s){ drawStroke(ctx, s); }); }
+    function resize(){
+      var r = wrap.getBoundingClientRect(); if (!r.width) return;
+      if (w && r.width !== w){ var k = r.width / w; strokes.forEach(function(s){ s.forEach(function(p){ p[0] *= k; }); }); }
+      var dpr = window.devicePixelRatio || 1;
+      w = r.width; h = r.height;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redraw();
+    }
+    function pos(e){ var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    function length(){
+      var L = 0;
+      strokes.forEach(function(s){ for (var i = 1; i < s.length; i++) L += Math.sqrt(Math.pow(s[i][0] - s[i - 1][0], 2) + Math.pow(s[i][1] - s[i - 1][1], 2)); });
+      return L;
+    }
+    function ok(){ return length() >= 40; } // evita que un simple toque cuente como firma
+    function changed(){
+      var has = strokes.length > 0;
+      $('sig-ph').hidden = has; $('sig-clear').disabled = !has;
+      if (ok()) $('grp-firma').classList.remove('group-invalid');
+    }
+    c.addEventListener('pointerdown', function(e){
+      if ($('firma-manual').checked) return;
+      e.preventDefault();
+      try { c.setPointerCapture(e.pointerId); } catch (err) {}
+      cur = [pos(e)]; strokes.push(cur); redraw(); changed();
+    });
+    c.addEventListener('pointermove', function(e){
+      if (!cur) return;
+      e.preventDefault();
+      var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      (evs.length ? evs : [e]).forEach(function(ev){ cur.push(pos(ev)); });
+      redraw();
+    });
+    function end(){ if (cur){ cur = null; changed(); } }
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+    window.addEventListener('resize', resize);
+    $('sig-clear').addEventListener('click', function(){ strokes = []; cur = null; redraw(); changed(); });
+    // PNG recortado al trazo, con margen, de 600 px de ancho como máximo y fondo transparente
+    function png(){
+      if (!ok()) return '';
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, pad = 10;
+      strokes.forEach(function(s){ s.forEach(function(p){ x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
+      x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+      var k = Math.min(2, 600 / (x1 - x0)), out = document.createElement('canvas');
+      out.width = Math.ceil((x1 - x0) * k); out.height = Math.ceil((y1 - y0) * k);
+      var g = out.getContext('2d');
+      g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); style(g);
+      strokes.forEach(function(s){ drawStroke(g, s); });
+      return out.toDataURL('image/png');
+    }
+    return { resize: resize, ok: ok, png: png };
+  })();
+  $('firma-manual').addEventListener('change', function(){
+    $('sig-wrap').classList.toggle('off', this.checked);
+    $('firma-manual-txt').hidden = !this.checked;
+    $('grp-firma').classList.remove('group-invalid');
+  });
+
   // ---------- Montaje ----------
   var selF = $('formacion'), selC = $('convocatoria');
   MASTERS.forEach(function(m){ var o = document.createElement('option'); o.value = m.code; o.textContent = m.name; selF.appendChild(o); });
@@ -356,9 +466,12 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     var p = pago();
     $('box-transfer').hidden = p !== 'unico';
     $('box-domiciliacion').hidden = !(p === '6' || p === '10');
+    $('box-titular-dir').hidden = !$('titular-otro').checked;
     $('box-empresa').hidden = empresa() !== 'si';
     if (p === 'unico') fillBank('bank-form');
+    if (!$('box-domiciliacion').hidden) sig.resize(); // el lienzo necesita estar visible para medirse
   }
+  $('titular-otro').addEventListener('change', refresh);
   document.querySelectorAll('input[name="pago"], input[name="empresa"]').forEach(function(r){
     r.addEventListener('change', function(){ var g = r.closest('.group'); if (g) g.classList.remove('group-invalid'); refresh(); });
   });
@@ -390,6 +503,7 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     var list = Array.prototype.slice.call(form.querySelectorAll('.f-input[required]'));
     var p = pago();
     if (p === '6' || p === '10') list = list.concat(Array.prototype.slice.call(form.querySelectorAll('[data-pay]')));
+    if ((p === '6' || p === '10') && $('titular-otro').checked) list = list.concat(Array.prototype.slice.call(form.querySelectorAll('[data-titdir]')));
     if (empresa() === 'si') list = list.concat(Array.prototype.slice.call(form.querySelectorAll('[data-empresa]')));
     return list;
   }
@@ -402,7 +516,10 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     requiredFields().forEach(function(f){ if (!fieldOk(f)){ f.classList.add('invalid'); missing++; first = first || f; } });
     function grp(id, ok){ if (!ok){ $(id).classList.add('group-invalid'); missing++; first = first || $(id).querySelector('input'); } }
     grp('grp-pago', !!pago());
-    if (pago() === '6' || pago() === '10') grp('grp-sepa', $('sepa').checked);
+    if (pago() === '6' || pago() === '10'){
+      grp('grp-sepa', $('sepa').checked);
+      grp('grp-firma', sig.ok() || $('firma-manual').checked);
+    }
     grp('grp-empresa', !!empresa());
     grp('grp-priv', $('privacidad').checked);
     return { missing: missing, first: first };
@@ -432,7 +549,16 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
       facturaEmpresa: emp, razonSocial: emp ? val('razon') : '', cif: emp ? val('cif').toUpperCase() : '',
       domicilio: val('domicilio'), poblacion: val('poblacion'), provincia: val('provincia'), codigoPostal: val('cp'),
       titular: p === 'unico' ? '' : val('titular'), iban: p === 'unico' ? '' : val('iban').replace(/\s+/g, '').toUpperCase(), bic: p === 'unico' ? '' : val('bic').toUpperCase(),
-      comunicaciones: $('comunicaciones').checked
+      comunicaciones: $('comunicaciones').checked,
+      // Mandato SEPA (solo cuotas). La firma va SOLO al script, nunca a HubSpot.
+      titularOtro: p !== 'unico' && $('titular-otro').checked,
+      titDomicilio: p !== 'unico' && $('titular-otro').checked ? val('tit-domicilio') : '',
+      titPoblacion: p !== 'unico' && $('titular-otro').checked ? val('tit-poblacion') : '',
+      titProvincia: p !== 'unico' && $('titular-otro').checked ? val('tit-provincia') : '',
+      titCodigoPostal: p !== 'unico' && $('titular-otro').checked ? val('tit-cp') : '',
+      titPais: p !== 'unico' && $('titular-otro').checked ? val('tit-pais') : '',
+      sepaFirmaManual: p !== 'unico' && $('firma-manual').checked,
+      sepaFirma: p !== 'unico' && !$('firma-manual').checked ? sig.png() : ''
     };
   }
   function cookie(n){ try { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; } catch (err) { return ''; } }
@@ -477,6 +603,7 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     var fe = $('formerror'), v = validate();
     if (v.missing){
       fe.textContent = v.missing === 1 ? 'Falta 1 dato o hay uno incorrecto. Lo hemos marcado en el formulario.' : 'Faltan ' + v.missing + ' datos o hay alguno incorrecto. Los hemos marcado en el formulario.';
+      if ($('grp-firma').classList.contains('group-invalid')) fe.textContent += ' Falta la firma del mandato SEPA: firma en el recuadro o marca «Prefiero imprimirlo y firmarlo a mano».';
       fe.classList.add('show');
       if (v.first){ v.first.scrollIntoView({ block: 'center' }); v.first.focus({ preventScroll: true }); }
       return;
@@ -505,6 +632,11 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     $('summary').innerHTML = rows.map(function(r){ return '<div class="kv"><span class="kv-k">' + esc(r[0]) + '</span><span class="kv-v">' + esc(r[1]) + '</span></div>'; }).join('');
     $('done-transfer').hidden = d.pago !== 'unico';
     if (d.pago === 'unico') fillBank('bank-done');
+    var ds = $('done-sepa');
+    ds.hidden = d.pago === 'unico';
+    ds.innerHTML = d.sepaFirmaManual
+      ? '<strong>Mandato SEPA pendiente de firma.</strong> Te lo enviamos por correo: imprímelo, fírmalo y respóndenos con una foto o un escaneo en un plazo de 7 días.'
+      : '<strong>Mandato SEPA firmado.</strong> Te lo enviamos por correo junto con tu ficha. No tienes que hacer nada más.';
     $('formwrap').hidden = true;
     var box = $('done'); box.classList.add('show');
     window.scrollTo(0, 0); box.focus({ preventScroll: true });
