@@ -109,6 +109,9 @@ function procesarFicha(d, errores) {
   var fecha = new Date(d.fecha || new Date());
   var nombreArchivo = 'Ficha matrícula – ' + d.apellidos + ', ' + d.nombre + ' – ' + m.carpeta + ' – ' + Utilities.formatDate(fecha, ZONA, 'yyyy-MM-dd') + '.pdf';
   var pdf = Utilities.newBlob(htmlPdf(d), 'text/html', 'ficha.html').getAs('application/pdf').setName(nombreArchivo);
+  var archivo = carpeta.createFile(pdf);
+  var enlacePdf = archivo.getUrl();
+
   // 1b. Mandato SEPA (solo pago en cuotas)
   var sepa = null;
   if (esCuotas(d)) {
@@ -119,7 +122,7 @@ function procesarFicha(d, errores) {
     sepa.estado = sepa.firmado ? 'firmado_ficha' : 'pendiente';
     paso(errores, 'Mandato SEPA', function () {
       sepa.referencia = referenciaMandato(raiz, d);
-      var nombreMandato = 'Mandato SEPA – ' + d.apellidos + ', ' + d.nombre + ' – ' + m.carpeta + '.pdf';
+      var nombreMandato = 'Mandato SEPA – ' + d.apellidos + ', ' + d.nombre + ' – ' + m.carpeta.replace(/\.$/, '') + '.pdf';
       var blob = Utilities.newBlob(htmlMandato(d, sepa, fecha), 'text/html', 'mandato.html').getAs('application/pdf').setName(nombreMandato);
       sepa.archivo = carpeta.createFile(blob);
       sepa.url = sepa.archivo.getUrl();
@@ -487,7 +490,6 @@ function htmlMandato(d, sepa, fecha) {
     '<div>' + logoHtml(24) + '</div>' +
     '<div style="height:3px;background:' + AZUL + ';margin:12px 0 4px"></div>' +
     '<h1 style="font-size:18px;color:' + AZUL + ';margin:12px 0 0">Orden de domiciliación de adeudo directo SEPA</h1>' +
-    '<p style="margin:2px 0 0;font-size:11px;color:' + gris + '">SEPA Direct Debit Mandate · Esquema básico (Core)</p>' +
     bloque('Referencia de la orden de domiciliación', [campo('Referencia', sepa.referencia, true)]) +
     bloque('Datos del acreedor', [
       campo('Identificador del acreedor', ACREEDOR.identificador, true),
