@@ -60,8 +60,6 @@ var ACREEDOR = {
   cpPoblacionProvincia: '46001 Valencia (Valencia)',
   pais: 'España'
 };
-var SEPA_ESTADO = { no_aplica: 'No aplica', firmado_ficha: 'Firmado en la ficha', pendiente: 'Pendiente de firma' };
-var RESPONDER_A = 'vferrer@archiff.com'; // a quien responde el alumno con el mandato firmado a mano
 var COL_SEPA = 10;                       // columna "SEPA" de la hoja de registro
 
 var BANCO = [['Banco', 'BANKINTER'], ['IBAN', 'ES11 0128 0625 0601 0004 6592'], ['BIC/SWIFT', 'BKBKESMMXXX'], ['Titular', 'ARCHIFF INTERNATIONAL TECHNOLOGY SL']];
@@ -112,15 +110,13 @@ function procesarFicha(d, errores) {
   var archivo = carpeta.createFile(pdf);
   var enlacePdf = archivo.getUrl();
 
-  // 1b. Mandato SEPA (solo pago en cuotas)
+  // 1b. Mandato SEPA (solo pago en cuotas). Solo se firma en la ficha: no hay opción de firmar a mano.
+  // Si llega sin firma (p. ej. desde una versión antigua de la ficha guardada en el navegador),
+  // no se genera el mandato y el aviso interno pide reclamárselo al alumno.
   var sepa = null;
   if (esCuotas(d)) {
-    sepa = {
-      firmado: !d.sepaFirmaManual && firmaValida(d.sepaFirma),
-      limite: new Date(fecha.getTime() + 7 * 24 * 3600 * 1000)
-    };
-    sepa.estado = sepa.firmado ? 'firmado_ficha' : 'pendiente';
-    paso(errores, 'Mandato SEPA', function () {
+    sepa = { firmado: firmaValida(d.sepaFirma) };
+    if (sepa.firmado) paso(errores, 'Mandato SEPA', function () {
       sepa.referencia = referenciaMandato(raiz, d);
       var nombreMandato = 'Mandato SEPA – ' + d.apellidos + ', ' + d.nombre + ' – ' + m.carpeta.replace(/\.$/, '') + '.pdf';
       var blob = Utilities.newBlob(htmlMandato(d, sepa, fecha), 'text/html', 'mandato.html').getAs('application/pdf').setName(nombreMandato);
@@ -141,7 +137,6 @@ function procesarFicha(d, errores) {
       body: textoPlano(htmlCorreoAlumno(d, sepa)),
       attachments: adjuntos
     };
-    if (sepa && !sepa.firmado) correo.replyTo = RESPONDER_A;
     MailApp.sendEmail(correo);
   });
 
@@ -152,14 +147,14 @@ function procesarFicha(d, errores) {
       to: para,
       cc: COPIA_AVISOS,
       subject: 'Nueva ficha de matrícula · ' + m.nombre + ' · ' + d.nombre + ' ' + d.apellidos +
-        (sepa ? (sepa.firmado ? ' · SEPA firmado' : ' · SEPA pendiente de firma') : ''),
+        (sepa ? (sepa.firmado ? ' · SEPA firmado' : ' · SEPA SIN FIRMA') : ''),
       name: 'Archiff · Fichas de matrícula',
       htmlBody: htmlAvisoInterno(d, carpeta.getUrl(), enlacePdf, sepa),
       attachments: adjuntos
     });
   });
 
-  // 4. HubSpot: enlaces de los PDF, estado del SEPA y nota
+  // 4. HubSpot: enlaces de los PDF y nota
   paso(errores, 'HubSpot', function () { anotarHubSpot(d, enlacePdf, fecha, sepa); });
 
   // 5. Hoja de registro
@@ -225,8 +220,8 @@ function hojaRegistro(raiz) {
 
 function anotarRegistro(raiz, d, enlacePdf, fecha, sepa) {
   var hoja = hojaRegistro(raiz), fila = hoja.getLastRow() + 1;
-  var textoSepa = !sepa ? SEPA_ESTADO.no_aplica
-    : SEPA_ESTADO[sepa.estado] + (sepa.referencia ? ' – ' + sepa.referencia : '') + (sepa.url ? ' – ' + sepa.url : '');
+  var textoSepa = !sepa ? 'No aplica'
+    : (sepa.firmado ? 'Firmado en la ficha' : 'Sin firma') + (sepa.referencia ? ' – ' + sepa.referencia : '') + (sepa.url ? ' – ' + sepa.url : '');
   // Se escribe como texto para que Sheets no convierta "Octubre 2027" en fecha ni los importes en números.
   hoja.getRange(fila, 1, 1, COL_SEPA).setNumberFormat('@').setValues([[
     Utilities.formatDate(fecha, ZONA, 'dd/MM/yyyy HH:mm'), d.referencia, d.apellidos + ', ' + d.nombre, d.email,
@@ -285,11 +280,9 @@ function anotarHubSpot(d, enlacePdf, fecha, sepa) {
   }
   hubspot('patch', '/crm/v3/objects/contacts/' + id, { properties: {
     matricula_pdf_url: enlacePdf,
-    matricula_sepa_estado: sepa ? sepa.estado : 'no_aplica',
     matricula_sepa_pdf: (sepa && sepa.url) || ''
   } });
-  var notaSepa = !sepa ? '' : '<br>Mandato SEPA ' + (sepa.referencia || '') + ': ' + SEPA_ESTADO[sepa.estado] +
-    (sepa.firmado ? '' : ' (plazo: ' + Utilities.formatDate(sepa.limite, ZONA, 'dd/MM/yyyy') + ')') +
+  var notaSepa = !sepa ? '' : '<br>Mandato SEPA ' + (sepa.referencia || '') + ': ' + (sepa.firmado ? 'Firmado en la ficha' : 'Sin firma') +
     (sepa.url ? ' – PDF: <a href="' + sepa.url + '">' + sepa.url + '</a>' : '');
   hubspot('post', '/crm/v3/objects/notes', {
     properties: {
@@ -387,7 +380,7 @@ function htmlPdf(d) {
     : tabla([['Titular de la cuenta', d.titular]]
         .concat(d.titularOtro ? [['Dirección del titular', direccionDeudor(d).join(', ')]] : [])
         .concat([['IBAN', ibanBonito(d.iban)], ['BIC', d.bic || '—'], ['Número de cuotas', d.numCuotas],
-          ['Mandato SEPA', !d.sepaFirmaManual && firmaValida(d.sepaFirma) ? 'Firmado en la ficha' : 'Pendiente de firma a mano']])) +
+          ['Mandato SEPA', firmaValida(d.sepaFirma) ? 'Firmado en la ficha' : 'Sin firma']])) +
       '<p style="font-size:12px;margin:8px 0 0">El/la titular autoriza a Archiff a cobrar las cuotas de la matrícula en esta cuenta mediante domiciliación bancaria.</p>';
 
   var hoy = Utilities.formatDate(new Date(d.fecha || new Date()), ZONA, 'dd/MM/yyyy');
@@ -418,12 +411,7 @@ function htmlCorreoAlumno(d, sepa) {
   var pagoTxt = d.pago === 'unico'
     ? '<p>Has elegido el <strong>pago único</strong>. Haz la transferencia de <strong>' + esc(d.importeTexto) + '</strong> en un plazo máximo de <strong>15 días</strong> con estos datos:</p>' + tabla(filasBanco(d))
     : '<p>Has elegido pagar en <strong>' + esc(d.numCuotas) + ' cuotas</strong> de <strong>' + esc(d.importeTexto) + '</strong>. Las cobraremos por <strong>domiciliación bancaria</strong> en la cuenta que nos has indicado (terminada en ' + esc(String(d.iban || '').slice(-4)) + ').</p>';
-  if (sepa && sepa.archivo) {
-    pagoTxt += sepa.firmado
-      ? '<p>Te adjuntamos tu <strong>mandato SEPA firmado</strong>; no tienes que hacer nada más.</p>'
-      : '<p><strong>Imprime el mandato SEPA adjunto, fírmalo y respóndenos a este correo con una foto o un escaneo antes del ' +
-        Utilities.formatDate(sepa.limite, ZONA, 'dd/MM/yyyy') + '.</strong></p>';
-  }
+  if (sepa && sepa.archivo) pagoTxt += '<p>Te adjuntamos tu <strong>mandato SEPA firmado</strong>; no tienes que hacer nada más.</p>';
   var adjunto = sepa && sepa.archivo ? 'tu ficha de matrícula y el mandato SEPA en PDF' : 'tu ficha de matrícula en PDF';
   return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111118;font-size:15px;line-height:1.55;max-width:600px">' +
     '<p>' + logoCorreo(22) + '</p>' +
@@ -438,17 +426,16 @@ function htmlCorreoAlumno(d, sepa) {
 function htmlAvisoInterno(d, carpetaUrl, pdfUrl, sepa) {
   var filas = [['Alumno/a', d.nombre + ' ' + d.apellidos], ['Correo', d.email], ['Teléfono', d.telefono]].concat(filasResumen(d));
   if (sepa) {
-    filas.push(['Mandato SEPA', sepa.firmado ? 'Firmado en la ficha'
-      : 'Pendiente de firma (debe devolverlo antes del ' + Utilities.formatDate(sepa.limite, ZONA, 'dd/MM/yyyy') + ')']);
+    filas.push(['Mandato SEPA', sepa.firmado ? 'Firmado en la ficha' : 'Sin firma']);
     if (sepa.referencia) filas.push(['Referencia del mandato', sepa.referencia]);
     if (d.titularOtro) filas.push(['Titular de la cuenta', d.titular + ' (no es el alumno/a)']);
   }
   var intro = sepa && sepa.archivo ? 'Ha llegado una nueva ficha de matrícula. Van adjuntos la ficha y el mandato SEPA en PDF.'
     : 'Ha llegado una nueva ficha de matrícula. Va adjunta en PDF.';
   var aviso = sepa && !sepa.firmado
-    ? '<p style="padding:10px 14px;background:#FFF1E6;color:#8A3A00;border-radius:8px"><strong>SEPA pendiente de firma.</strong> Cuando el alumno lo devuelva firmado, guárdalo en la carpeta del máster y marca en HubSpot «Estado del mandato SEPA: Firmado a mano recibido».</p>'
+    ? '<p style="padding:10px 14px;background:#FFF1E6;color:#8A3A00;border-radius:8px"><strong>La ficha ha llegado sin la firma del mandato SEPA.</strong> Seguramente el alumno usó una versión antigua de la ficha guardada en su navegador. Pídele que vuelva a rellenar la ficha en formularios.archiff.com/matricula y que firme en el recuadro.</p>'
     : '';
-  if (sepa && !sepa.archivo) aviso += '<p style="color:#C2410C"><strong>No se ha podido generar el mandato SEPA.</strong> Julieta ha recibido el aviso del error.</p>';
+  if (sepa && sepa.firmado && !sepa.archivo) aviso += '<p style="color:#C2410C"><strong>No se ha podido generar el mandato SEPA.</strong> Julieta ha recibido el aviso del error.</p>';
   return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111118;font-size:14px;line-height:1.5;max-width:640px">' +
     '<p>' + intro + '</p>' + aviso + tabla(filas) +
     '<p style="margin-top:16px"><a href="' + carpetaUrl + '">Abrir la carpeta del máster</a> · <a href="' + pdfUrl + '">Abrir el PDF en Drive</a>' +
@@ -483,9 +470,7 @@ function htmlMandato(d, sepa, fecha) {
     return '<span style="display:inline-block;width:11px;height:11px;border:1px solid #111118;text-align:center;line-height:11px;font-size:10px;font-weight:bold;vertical-align:middle">' + (marcada ? 'X' : '&nbsp;') + '</span>' +
       '<span style="font-size:12px;margin:0 18px 0 6px;vertical-align:middle">' + txt + '</span>';
   }
-  var firma = sepa.firmado
-    ? '<img src="' + d.sepaFirma + '" alt="Firma" style="max-height:70px;max-width:260px">'
-    : '';
+  var firma = '<img src="' + d.sepaFirma + '" alt="Firma" style="max-height:70px;max-width:260px">';
   return '<html><head><meta charset="utf-8"></head><body style="font-family:Arial,Helvetica,sans-serif;color:#111118;margin:26px">' +
     '<div>' + logoHtml(24) + '</div>' +
     '<div style="height:3px;background:' + AZUL + ';margin:12px 0 4px"></div>' +
@@ -521,9 +506,7 @@ function htmlMandato(d, sepa, fecha) {
     '<td style="vertical-align:top">' +
       '<div style="font-size:11px;color:' + gris + ';margin-bottom:4px">Firma del deudor</div>' +
       '<div style="height:84px;border:1px solid ' + linea + ';border-radius:6px;padding:6px;text-align:center">' + firma + '</div>' +
-      '<div style="font-size:10px;color:' + gris + ';margin-top:3px">' + (sepa.firmado
-        ? 'Firmado electrónicamente en la ficha de matrícula el ' + esc(Utilities.formatDate(fecha, ZONA, 'dd/MM/yyyy HH:mm')) + ' (hora peninsular)'
-        : 'Firma del titular de la cuenta') + '</div></td>' +
+      '<div style="font-size:10px;color:' + gris + ';margin-top:3px">' + 'Firmado electrónicamente en la ficha de matrícula el ' + esc(Utilities.formatDate(fecha, ZONA, 'dd/MM/yyyy HH:mm')) + ' (hora peninsular)' + '</div></td>' +
     '</tr></table>' +
     '<p style="font-size:9.5px;color:' + gris + ';margin-top:18px;line-height:1.4">TODOS LOS CAMPOS HAN DE SER CUMPLIMENTADOS OBLIGATORIAMENTE. UNA VEZ FIRMADA ESTA ORDEN DE DOMICILIACIÓN DEBE SER ENVIADA AL ACREEDOR PARA SU CUSTODIA.</p>' +
     '<p style="font-size:9.5px;color:#8E8EA3;margin-top:6px">ARCHIFF INTERNATIONAL TECHNOLOGY SL · info@archiff.com · archiff.com</p>' +
@@ -554,7 +537,7 @@ function comprobarConfiguracion() {
     });
   });
   hubspot('get', '/crm/v3/objects/contacts?limit=1');
-  hubspot('get', '/crm/v3/properties/contacts/matricula_sepa_estado');
+  hubspot('get', '/crm/v3/properties/contacts/matricula_sepa_pdf');
   console.log('HubSpot (incluidas las propiedades SEPA): OK');
   console.log('Cuota de correos restante hoy: ' + MailApp.getRemainingDailyQuota());
 }
