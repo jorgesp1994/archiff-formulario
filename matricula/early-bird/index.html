@@ -404,11 +404,12 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
       (evs.length ? evs : [e]).forEach(function(ev){ cur.push(pos(ev)); });
       redraw();
     });
-    function end(){ if (cur){ cur = null; changed(); } }
+    var ultimo = null; // momento en que se terminó el último trazo (registro de la firma)
+    function end(){ if (cur){ cur = null; ultimo = new Date(); changed(); } }
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', end);
     window.addEventListener('resize', resize);
-    $('sig-clear').addEventListener('click', function(){ strokes = []; cur = null; redraw(); changed(); });
+    $('sig-clear').addEventListener('click', function(){ strokes = []; cur = null; ultimo = null; redraw(); changed(); });
     // PNG recortado al trazo, con margen, de 600 px de ancho como máximo y fondo transparente
     function png(){
       if (!ok()) return '';
@@ -422,7 +423,20 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
       strokes.forEach(function(s){ drawStroke(g, s); });
       return out.toDataURL('image/png');
     }
-    return { resize: resize, ok: ok, png: png };
+    // Registro de la firma: datos del dispositivo que ayudan a probar quién y cuándo firmó. No incluye la IP.
+    function registro(){
+      var zona = ''; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (err) {}
+      return {
+        firmadoEn: ultimo ? ultimo.toISOString() : '',
+        trazos: strokes.length,
+        navegador: String(navigator.userAgent || '').slice(0, 300),
+        idioma: String(navigator.language || '').slice(0, 20),
+        zonaHoraria: String(zona).slice(0, 60),
+        pantalla: (window.screen ? screen.width + 'x' + screen.height : ''),
+        tactil: (navigator.maxTouchPoints || 0) > 0
+      };
+    }
+    return { resize: resize, ok: ok, png: png, registro: registro };
   })();
 
   // ---------- Montaje ----------
@@ -547,7 +561,8 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
       titProvincia: p !== 'unico' && $('titular-otro').checked ? val('tit-provincia') : '',
       titCodigoPostal: p !== 'unico' && $('titular-otro').checked ? val('tit-cp') : '',
       titPais: p !== 'unico' && $('titular-otro').checked ? val('tit-pais') : '',
-      sepaFirma: p !== 'unico' ? sig.png() : ''
+      sepaFirma: p !== 'unico' ? sig.png() : '',
+      sepaRegistro: p !== 'unico' ? sig.registro() : null
     };
   }
   function cookie(n){ try { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; } catch (err) { return ''; } }

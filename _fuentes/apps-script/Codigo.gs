@@ -115,9 +115,10 @@ function procesarFicha(d, errores) {
   // no se genera el mandato y el aviso interno pide reclamárselo al alumno.
   var sepa = null;
   if (esCuotas(d)) {
-    sepa = { firmado: firmaValida(d.sepaFirma) };
+    sepa = { firmado: firmaValida(d.sepaFirma), recibido: new Date() };
     if (sepa.firmado) paso(errores, 'Mandato SEPA', function () {
       sepa.referencia = referenciaMandato(raiz, d);
+      sepa.huella = huellaMandato(d, sepa);
       var nombreMandato = 'Mandato SEPA – ' + d.apellidos + ', ' + d.nombre + ' – ' + m.carpeta.replace(/\.$/, '') + '.pdf';
       var blob = Utilities.newBlob(htmlMandato(d, sepa, fecha), 'text/html', 'mandato.html').getAs('application/pdf').setName(nombreMandato);
       sepa.archivo = carpeta.createFile(blob);
@@ -164,6 +165,15 @@ function procesarFicha(d, errores) {
 function esCuotas(d) { return d.pago === '6' || d.pago === '10'; }
 
 // La firma llega como PNG en base64 desde la ficha. Se rechaza si no es un PNG o es demasiado grande.
+// Huella SHA-256 de los datos del mandato y la firma: si alguien cambiara después cualquiera de ellos,
+// la huella ya no coincidiría. Se imprime en el propio mandato.
+function huellaMandato(d, sepa) {
+  var datos = [sepa.referencia, ACREEDOR.identificador, d.titular, d.iban, d.bic || '', direccionDeudor(d).join(' | '),
+    d.email, d.fecha || '', d.sepaFirma].join('\n');
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, datos, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
 function firmaValida(s) {
   return typeof s === 'string' && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(s) && s.length < 700000;
 }
@@ -507,10 +517,33 @@ function htmlMandato(d, sepa, fecha) {
       '<div style="font-size:11px;color:' + gris + ';margin-bottom:4px">Firma del deudor</div>' +
       '<div style="height:84px;border:1px solid ' + linea + ';border-radius:6px;padding:6px;text-align:center">' + firma + '</div>' +
       '<div style="font-size:10px;color:' + gris + ';margin-top:3px">' + 'Firmado electrónicamente en la ficha de matrícula el ' + esc(Utilities.formatDate(fecha, ZONA, 'dd/MM/yyyy HH:mm')) + ' (hora peninsular)' + '</div></td>' +
-    '</tr></table>' +
+    '</tr></table>' + registroFirmaHtml(d, sepa, gris, linea) +
     '<p style="font-size:9.5px;color:' + gris + ';margin-top:18px;line-height:1.4">TODOS LOS CAMPOS HAN DE SER CUMPLIMENTADOS OBLIGATORIAMENTE. UNA VEZ FIRMADA ESTA ORDEN DE DOMICILIACIÓN DEBE SER ENVIADA AL ACREEDOR PARA SU CUSTODIA.</p>' +
     '<p style="font-size:9.5px;color:#8E8EA3;margin-top:6px">ARCHIFF INTERNATIONAL TECHNOLOGY SL · info@archiff.com · archiff.com</p>' +
     '</body></html>';
+}
+
+// Registro de la firma electrónica: datos que ayudan a probar quién firmó, cuándo y desde qué dispositivo.
+function registroFirmaHtml(d, sepa, gris, linea) {
+  var r = d.sepaRegistro || {};
+  function txt(v, max) { return String(v == null ? '' : v).slice(0, max || 120); }
+  function hora(iso) { var f = iso ? new Date(iso) : null; return f && !isNaN(f) ? Utilities.formatDate(f, ZONA, 'dd/MM/yyyy HH:mm:ss') + ' (hora peninsular)' : '—'; }
+  function fila(etq, valor, mono) {
+    return '<tr><td style="padding:2px 10px 2px 0;width:30%;color:' + gris + ';font-size:9.5px;vertical-align:top">' + esc(etq) + '</td>' +
+      '<td style="padding:2px 0;font-size:9.5px;word-break:break-all;' + (mono ? 'font-family:Courier New,monospace;' : '') + '">' + esc(valor || '—') + '</td></tr>';
+  }
+  return '<div style="margin-top:14px;border:1px dashed ' + linea + ';border-radius:6px;padding:8px 12px">' +
+    '<div style="font-size:10px;font-weight:bold;color:' + gris + ';text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Registro de la firma electrónica</div>' +
+    '<table style="width:100%;border-collapse:collapse">' +
+    fila('Firmado en el dispositivo', hora(r.firmadoEn)) +
+    fila('Recibido por Archiff', hora(sepa.recibido && sepa.recibido.toISOString())) +
+    fila('Copia enviada a', d.email) +
+    fila('Navegador', txt(r.navegador, 300)) +
+    fila('Idioma y zona horaria', [txt(r.idioma, 20), txt(r.zonaHoraria, 60)].filter(String).join(' · ')) +
+    fila('Pantalla', txt(r.pantalla, 20) + (r.tactil ? ' · táctil' : '')) +
+    fila('Huella SHA-256 del mandato', sepa.huella, true) +
+    '</table>' +
+    '<div style="font-size:9px;color:' + gris + ';margin-top:4px">La huella se calcula con los datos del mandato y la firma: cualquier cambio posterior en ellos daría una huella distinta.</div></div>';
 }
 
 /* =====================================================================
