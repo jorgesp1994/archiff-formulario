@@ -61,6 +61,7 @@ var ACREEDOR = {
   pais: 'España'
 };
 var COL_SEPA = 10;                       // columna "SEPA" de la hoja de registro
+var COL_REGISTRO = 11;                   // columna "Registro de la firma" (solo uso interno)
 
 var BANCO = [['Banco', 'BANKINTER'], ['IBAN', 'ES11 0128 0625 0601 0004 6592'], ['BIC/SWIFT', 'BKBKESMMXXX'], ['Titular', 'ARCHIFF INTERNATIONAL TECHNOLOGY SL']];
 
@@ -166,7 +167,7 @@ function esCuotas(d) { return d.pago === '6' || d.pago === '10'; }
 
 // La firma llega como PNG en base64 desde la ficha. Se rechaza si no es un PNG o es demasiado grande.
 // Huella SHA-256 de los datos del mandato y la firma: si alguien cambiara después cualquiera de ellos,
-// la huella ya no coincidiría. Se imprime en el propio mandato.
+// la huella ya no coincidiría. Se guarda en la hoja de registro (columna "Registro de la firma").
 function huellaMandato(d, sepa) {
   var datos = [sepa.referencia, ACREEDOR.identificador, d.titular, d.iban, d.bic || '', direccionDeudor(d).join(' | '),
     d.email, d.fecha || '', d.sepaFirma].join('\n');
@@ -224,7 +225,8 @@ function hojaRegistro(raiz) {
   }
   var h = ss.getSheets()[0];
   if (h.getRange(1, COL_SEPA).getValue() !== 'SEPA') h.getRange(1, COL_SEPA).setValue('SEPA');
-  h.getRange(1, 1, 1, COL_SEPA).setFontWeight('bold').setBackground('#F1F1FC');
+  if (h.getRange(1, COL_REGISTRO).getValue() !== 'Registro de la firma') h.getRange(1, COL_REGISTRO).setValue('Registro de la firma');
+  h.getRange(1, 1, 1, COL_REGISTRO).setFontWeight('bold').setBackground('#F1F1FC');
   return h;
 }
 
@@ -233,9 +235,10 @@ function anotarRegistro(raiz, d, enlacePdf, fecha, sepa) {
   var textoSepa = !sepa ? 'No aplica'
     : (sepa.firmado ? 'Firmado en la ficha' : 'Sin firma') + (sepa.referencia ? ' – ' + sepa.referencia : '') + (sepa.url ? ' – ' + sepa.url : '');
   // Se escribe como texto para que Sheets no convierta "Octubre 2027" en fecha ni los importes en números.
-  hoja.getRange(fila, 1, 1, COL_SEPA).setNumberFormat('@').setValues([[
+  hoja.getRange(fila, 1, 1, COL_REGISTRO).setNumberFormat('@').setValues([[
     Utilities.formatDate(fecha, ZONA, 'dd/MM/yyyy HH:mm'), d.referencia, d.apellidos + ', ' + d.nombre, d.email,
-    MASTERS[d.formacionCode].nombre, d.convocatoria, d.pagoTexto, d.importeTexto, enlacePdf, textoSepa
+    MASTERS[d.formacionCode].nombre, d.convocatoria, d.pagoTexto, d.importeTexto, enlacePdf, textoSepa,
+    registroFirmaTexto(d, sepa)
   ]]);
 }
 
@@ -517,33 +520,29 @@ function htmlMandato(d, sepa, fecha) {
       '<div style="font-size:11px;color:' + gris + ';margin-bottom:4px">Firma del deudor</div>' +
       '<div style="height:84px;border:1px solid ' + linea + ';border-radius:6px;padding:6px;text-align:center">' + firma + '</div>' +
       '<div style="font-size:10px;color:' + gris + ';margin-top:3px">' + 'Firmado electrónicamente en la ficha de matrícula el ' + esc(Utilities.formatDate(fecha, ZONA, 'dd/MM/yyyy HH:mm')) + ' (hora peninsular)' + '</div></td>' +
-    '</tr></table>' + registroFirmaHtml(d, sepa, gris, linea) +
+    '</tr></table>' +
     '<p style="font-size:9.5px;color:' + gris + ';margin-top:18px;line-height:1.4">TODOS LOS CAMPOS HAN DE SER CUMPLIMENTADOS OBLIGATORIAMENTE. UNA VEZ FIRMADA ESTA ORDEN DE DOMICILIACIÓN DEBE SER ENVIADA AL ACREEDOR PARA SU CUSTODIA.</p>' +
     '<p style="font-size:9.5px;color:#8E8EA3;margin-top:6px">ARCHIFF INTERNATIONAL TECHNOLOGY SL · info@archiff.com · archiff.com</p>' +
     '</body></html>';
 }
 
 // Registro de la firma electrónica: datos que ayudan a probar quién firmó, cuándo y desde qué dispositivo.
-function registroFirmaHtml(d, sepa, gris, linea) {
+// No se imprime en el mandato: se guarda solo en la hoja de registro, para uso interno.
+function registroFirmaTexto(d, sepa) {
+  if (!sepa || !sepa.firmado) return '';
   var r = d.sepaRegistro || {};
   function txt(v, max) { return String(v == null ? '' : v).slice(0, max || 120); }
   function hora(iso) { var f = iso ? new Date(iso) : null; return f && !isNaN(f) ? Utilities.formatDate(f, ZONA, 'dd/MM/yyyy HH:mm:ss') + ' (hora peninsular)' : '—'; }
-  function fila(etq, valor, mono) {
-    return '<tr><td style="padding:2px 10px 2px 0;width:30%;color:' + gris + ';font-size:9.5px;vertical-align:top">' + esc(etq) + '</td>' +
-      '<td style="padding:2px 0;font-size:9.5px;word-break:break-all;' + (mono ? 'font-family:Courier New,monospace;' : '') + '">' + esc(valor || '—') + '</td></tr>';
-  }
-  return '<div style="margin-top:14px;border:1px dashed ' + linea + ';border-radius:6px;padding:8px 12px">' +
-    '<div style="font-size:10px;font-weight:bold;color:' + gris + ';text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Registro de la firma electrónica</div>' +
-    '<table style="width:100%;border-collapse:collapse">' +
-    fila('Firmado en el dispositivo', hora(r.firmadoEn)) +
-    fila('Recibido por Archiff', hora(sepa.recibido && sepa.recibido.toISOString())) +
-    fila('Copia enviada a', d.email) +
-    fila('Navegador', txt(r.navegador, 300)) +
-    fila('Idioma y zona horaria', [txt(r.idioma, 20), txt(r.zonaHoraria, 60)].filter(String).join(' · ')) +
-    fila('Pantalla', txt(r.pantalla, 20) + (r.tactil ? ' · táctil' : '')) +
-    fila('Huella SHA-256 del mandato', sepa.huella, true) +
-    '</table>' +
-    '<div style="font-size:9px;color:' + gris + ';margin-top:4px">La huella se calcula con los datos del mandato y la firma: cualquier cambio posterior en ellos daría una huella distinta.</div></div>';
+  return [
+    'Firmado en el dispositivo: ' + hora(r.firmadoEn),
+    'Recibido por Archiff: ' + hora(sepa.recibido && sepa.recibido.toISOString()),
+    'Copia enviada a: ' + d.email,
+    'Navegador: ' + (txt(r.navegador, 300) || '—'),
+    'Idioma y zona horaria: ' + ([txt(r.idioma, 20), txt(r.zonaHoraria, 60)].filter(String).join(' · ') || '—'),
+    'Pantalla: ' + (txt(r.pantalla, 20) || '—') + (r.tactil ? ' · táctil' : ''),
+    'Trazos de la firma: ' + (r.trazos || '—'),
+    'Huella SHA-256 del mandato: ' + (sepa.huella || '—')
+  ].join('\n');
 }
 
 /* =====================================================================
