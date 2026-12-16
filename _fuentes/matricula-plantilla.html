@@ -111,6 +111,35 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
 .kv-v{font-weight:600;text-align:right}
 .send-box{margin-top:24px;padding:20px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--accent-line);font-size:15px;line-height:1.55}
 .send-box strong{color:var(--accent)}
+
+/* Contrato de matrícula */
+.ct-box{max-height:420px;overflow-y:auto;padding:20px 22px;border:1px solid var(--field-line);border-radius:12px;background:#FCFCFE;font-size:14px;line-height:1.55;color:var(--ink);overscroll-behavior:contain}
+.ct-box:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.group-invalid .ct-box{border:2px solid #C2410C}
+.ct-titulo{margin:0;font-size:16px;font-weight:700;color:var(--accent);text-align:center}
+.ct-sub{margin:2px 0 14px;font-size:13px;font-weight:600;text-align:center;color:var(--muted)}
+.ct h4{margin:20px 0 6px;font-size:14px;font-weight:700;color:var(--accent)}
+.ct .ct-h5{margin:12px 0 4px;font-weight:600}
+.ct p{margin:0 0 8px}
+.ct .ct-sangria{padding-left:16px}
+.ct-tabla{width:100%;border-collapse:collapse;margin:4px 0 10px;font-size:13px}
+.ct-tabla td,.ct-tabla th{padding:6px 8px;border:1px solid var(--line);vertical-align:top;text-align:left}
+.ct-tabla td:first-child{width:36%;color:var(--muted)}
+.ct-tabla th{background:var(--accent-soft);color:var(--accent)}
+.ct-cab td:first-child{color:var(--ink)}
+.ct-caja{margin:6px 0 10px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);font-size:13px}
+.ct-firmas{width:100%;border-collapse:collapse;font-size:13px}
+.ct-firmas td{width:50%;padding:8px;vertical-align:top;border:1px solid var(--line)}
+.ct-firma{height:46px;margin:4px 0;color:var(--muted);font-style:italic;font-size:12px}
+.ck{font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 3px}
+.ck.vacio{color:var(--muted);font-weight:500;font-style:italic}
+.ct-estado{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--muted)}
+.ct-estado.ok{color:var(--accent)}
+.sig-wrap.locked{background:#F3F3F8;border-style:solid;border-color:var(--line)}
+.sig-wrap.locked canvas{pointer-events:none}
+.sig-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;font-size:14px;font-weight:600;color:var(--muted);pointer-events:none}
+.factura-auto{padding:16px 18px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent-line);font-size:14px;line-height:1.55}
+.factura-auto strong{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -170,11 +199,12 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
 
       <div class="highlight" id="box-domiciliacion" hidden style="margin-top:20px">
         <div class="stack">
-          <div><label class="f-label" for="titular">Titular de la cuenta <i class="req">*</i></label>
-            <input id="titular" class="f-input" type="text" autocomplete="name" data-pay="1"><span class="err">Escribe el titular de la cuenta.</span></div>
           <label class="chk"><input type="checkbox" id="titular-otro"><span>La cuenta es de otra persona (por ejemplo, un familiar o una empresa)</span></label>
+          <span class="f-hint" id="hint-titular" style="margin:0">Si la cuenta es tuya, en el mandato SEPA figurarán tu nombre y la dirección que indiques en «Tus datos personales».</span>
           <div class="stack" id="box-titular-dir" hidden>
-            <span class="f-hint" style="margin:0">Indica la dirección del titular de la cuenta. Aparecerá en el mandato SEPA.</span>
+            <span class="f-hint" style="margin:0">Indica el nombre y la dirección del titular de la cuenta. Aparecerán en el mandato SEPA y es quien debe firmarlo.</span>
+            <div><label class="f-label" for="titular">Titular de la cuenta <i class="req">*</i></label>
+              <input id="titular" class="f-input" type="text" autocomplete="off" data-titdir="1"><span class="err">Escribe el titular de la cuenta.</span></div>
             <div><label class="f-label" for="tit-domicilio">Domicilio del titular <i class="req">*</i></label><input id="tit-domicilio" class="f-input" type="text" placeholder="Calle, número, piso" data-titdir="1"><span class="err">Escribe el domicilio del titular.</span></div>
             <div class="grid2">
               <div><label class="f-label" for="tit-poblacion">Población <i class="req">*</i></label><input id="tit-poblacion" class="f-input" type="text" data-titdir="1"><span class="err">Escribe la población.</span></div>
@@ -223,6 +253,14 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
           <select id="tipodoc" class="f-input" required><option value="">Selecciona</option><option>DNI</option><option>NIE</option><option>Pasaporte</option></select><span class="err">Elige el tipo de documento.</span></div>
         <div><label class="f-label" for="numdoc">Número de documento <i class="req">*</i></label><input id="numdoc" class="f-input" type="text" autocomplete="off" required><span class="err" id="err-numdoc">Escribe el número de documento.</span></div>
       </div>
+      <div class="stack" style="margin-top:20px">
+        <div><label class="f-label" for="domicilio">Domicilio <i class="req">*</i></label><input id="domicilio" class="f-input" type="text" autocomplete="street-address" placeholder="Calle, número, piso" required><span class="err">Escribe tu domicilio.</span></div>
+        <div class="grid2">
+          <div><label class="f-label" for="poblacion">Población <i class="req">*</i></label><input id="poblacion" class="f-input" type="text" autocomplete="address-level2" required><span class="err">Escribe la población.</span></div>
+          <div><label class="f-label" for="provincia">Provincia <i class="req">*</i></label><input id="provincia" class="f-input" type="text" autocomplete="address-level1" required><span class="err">Escribe la provincia.</span></div>
+          <div><label class="f-label" for="cp">Código postal <i class="req">*</i></label><input id="cp" class="f-input" type="text" inputmode="numeric" autocomplete="postal-code" required><span class="err">Escribe el código postal.</span></div>
+        </div>
+      </div>
     </section>
 
     <section class="card" aria-labelledby="h-factura">
@@ -237,15 +275,47 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
           </div>
           <span class="err">Elige una opción.</span>
         </fieldset>
-        <div class="grid2" id="box-empresa" hidden>
-          <div><label class="f-label" for="razon">Razón social <i class="req">*</i></label><input id="razon" class="f-input" type="text" autocomplete="organization" data-empresa="1"><span class="err">Escribe la razón social.</span></div>
-          <div><label class="f-label" for="cif">CIF <i class="req">*</i></label><input id="cif" class="f-input" type="text" autocomplete="off" data-empresa="1"><span class="err">Revisa el CIF.</span></div>
+        <div class="factura-auto" id="box-factura-mia" hidden aria-live="polite"></div>
+        <div class="stack" id="box-empresa" hidden>
+          <div class="grid2">
+            <div><label class="f-label" for="razon">Razón social <i class="req">*</i></label><input id="razon" class="f-input" type="text" autocomplete="organization" data-empresa="1"><span class="err">Escribe la razón social.</span></div>
+            <div><label class="f-label" for="cif">CIF <i class="req">*</i></label><input id="cif" class="f-input" type="text" autocomplete="off" data-empresa="1"><span class="err">Revisa el CIF.</span></div>
+          </div>
+          <div><label class="f-label" for="emp-domicilio">Domicilio fiscal de la empresa <i class="req">*</i></label><input id="emp-domicilio" class="f-input" type="text" placeholder="Calle, número, piso" data-empresa="1"><span class="err">Escribe el domicilio de la empresa.</span></div>
+          <div class="grid2">
+            <div><label class="f-label" for="emp-poblacion">Población <i class="req">*</i></label><input id="emp-poblacion" class="f-input" type="text" data-empresa="1"><span class="err">Escribe la población.</span></div>
+            <div><label class="f-label" for="emp-provincia">Provincia <i class="req">*</i></label><input id="emp-provincia" class="f-input" type="text" data-empresa="1"><span class="err">Escribe la provincia.</span></div>
+            <div><label class="f-label" for="emp-cp">Código postal <i class="req">*</i></label><input id="emp-cp" class="f-input" type="text" inputmode="numeric" data-empresa="1"><span class="err">Escribe el código postal.</span></div>
+          </div>
         </div>
-        <div><label class="f-label" for="domicilio">Domicilio <i class="req">*</i></label><input id="domicilio" class="f-input" type="text" autocomplete="street-address" placeholder="Calle, número, piso" required><span class="err">Escribe el domicilio.</span></div>
-        <div class="grid2">
-          <div><label class="f-label" for="poblacion">Población <i class="req">*</i></label><input id="poblacion" class="f-input" type="text" autocomplete="address-level2" required><span class="err">Escribe la población.</span></div>
-          <div><label class="f-label" for="provincia">Provincia <i class="req">*</i></label><input id="provincia" class="f-input" type="text" autocomplete="address-level1" required><span class="err">Escribe la provincia.</span></div>
-          <div><label class="f-label" for="cp">Código postal <i class="req">*</i></label><input id="cp" class="f-input" type="text" inputmode="numeric" autocomplete="postal-code" required><span class="err">Escribe el código postal.</span></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-contrato">
+      <h2 id="h-contrato">Contrato de matrícula</h2>
+      <p class="lead">Léelo con calma deslizando dentro del recuadro hasta el final. Lo que aparece resaltado se ha rellenado con los datos de esta ficha.</p>
+      <div class="stack">
+        <div class="group" id="grp-leido">
+          <div class="ct-box" id="ct-box" tabindex="0" role="document" aria-label="Contrato de matrícula">__CONTRATO__</div>
+          <p class="ct-estado" id="ct-estado" aria-live="polite">Desliza dentro del recuadro hasta el final del contrato para poder firmarlo.</p>
+          <span class="err">Lee el contrato hasta el final para poder firmarlo.</span>
+        </div>
+        <div class="group" id="grp-acepto">
+          <label class="chk"><input type="checkbox" id="acepto" disabled><span>He leído el contrato de matrícula y acepto sus condiciones. <i class="req">*</i></span></label>
+          <span class="err">Marca la casilla para aceptar el contrato.</span>
+        </div>
+        <div class="group sub" id="grp-firma2">
+          <span class="sub-title" id="firma2-title">Tu firma <i class="req">*</i></span>
+          <span class="f-hint" id="firma2-hint">Con esta firma firmas la ficha de matrícula y el contrato.</span>
+          <div class="sig-wrap locked" id="sig2-wrap">
+            <canvas id="sig2" role="img" aria-labelledby="firma2-title" aria-describedby="firma2-hint"></canvas>
+            <span class="sig-line" aria-hidden="true"></span>
+            <span class="sig-ph" id="sig2-ph" aria-hidden="true" hidden>Firma aquí con el dedo o con el ratón</span>
+            <span class="sig-lock" id="sig2-lock">Podrás firmar cuando hayas leído el contrato hasta el final</span>
+          </div>
+          <div class="sig-bar"><button type="button" class="btn-link" id="sig2-clear" disabled>Borrar firma</button></div>
+          <div style="max-width:220px"><label class="f-label" for="fecha-firma">Fecha</label><input id="fecha-firma" class="f-input" type="text" readonly tabindex="-1"></div>
+          <span class="err">Firma en el recuadro para poder enviar la ficha.</span>
         </div>
       </div>
     </section>
@@ -309,6 +379,10 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     { code: 'packaging',  name: 'Máster en Packaging e Identidad de Marca', siglas: 'PACKAGING', convs: ['Octubre 2027'] },
     { code: 'dc',         name: 'Máster en Dirección Creativa', siglas: 'DIRECCIÓN CREATIVA', convs: ['Octubre 2027'] }
   ];
+  // Fechas de inicio y fin de cada máster y convocatoria (aparecen en el contrato). Mantener igual en Codigo.gs.
+  var FECHAS = {};
+  var DOMICILIO_ARCHIFF = 'Avenida del Oeste 276, 11 · 46010 Valencia (España)';
+  var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   var BANK = [['Banco', 'BANKINTER'], ['IBAN', 'ES11 0128 0625 0601 0004 6592'], ['BIC/SWIFT', 'BKBKESMMXXX'], ['Titular', 'ARCHIFF INTERNATIONAL TECHNOLOGY SL']];
   var PAGOS = { unico: 'Pago único', '6': '6 cuotas', '10': '10 cuotas' };
 
@@ -359,10 +433,10 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
   }
   function cifOk(raw){ return /^[A-Z]\d{7}[A-Z0-9]$/.test(raw.replace(/[\s-]/g, '').toUpperCase()); }
 
-  // ---------- Firma del mandato SEPA (dedo o ratón) ----------
+  // ---------- Firmas con el dedo o el ratón (mandato SEPA y ficha + contrato) ----------
   // Se guarda como trazos en píxeles CSS; se redibuja al cambiar el tamaño y se exporta recortada en PNG.
-  var sig = (function(){
-    var c = $('sig'), wrap = $('sig-wrap'), ctx = c.getContext('2d'), strokes = [], cur = null, w = 0, h = 0;
+  function makeSig(ids){
+    var c = $(ids.canvas), wrap = $(ids.wrap), ctx = c.getContext('2d'), strokes = [], cur = null, w = 0, h = 0, locked = !!ids.locked;
     function style(g){ g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111118'; g.fillStyle = '#111118'; }
     function drawStroke(g, s){
       if (s.length === 1){ g.beginPath(); g.arc(s[0][0], s[0][1], 1.4, 0, 7); g.fill(); return; }
@@ -389,10 +463,11 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     function ok(){ return length() >= 40; } // evita que un simple toque cuente como firma
     function changed(){
       var has = strokes.length > 0;
-      $('sig-ph').hidden = has; $('sig-clear').disabled = !has;
-      if (ok()) $('grp-firma').classList.remove('group-invalid');
+      $(ids.ph).hidden = has || locked; $(ids.clear).disabled = !has;
+      if (ok()) $(ids.grp).classList.remove('group-invalid');
     }
     c.addEventListener('pointerdown', function(e){
+      if (locked) return;
       e.preventDefault();
       try { c.setPointerCapture(e.pointerId); } catch (err) {}
       cur = [pos(e)]; strokes.push(cur); redraw(); changed();
@@ -409,7 +484,8 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', end);
     window.addEventListener('resize', resize);
-    $('sig-clear').addEventListener('click', function(){ strokes = []; cur = null; ultimo = null; redraw(); changed(); });
+    $(ids.clear).addEventListener('click', function(){ strokes = []; cur = null; ultimo = null; redraw(); changed(); });
+    function unlock(){ if (!locked) return; locked = false; wrap.classList.remove('locked'); if (ids.lock) $(ids.lock).hidden = true; changed(); resize(); }
     // PNG recortado al trazo, con margen, de 600 px de ancho como máximo y fondo transparente
     function png(){
       if (!ok()) return '';
@@ -436,10 +512,13 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
         tactil: (navigator.maxTouchPoints || 0) > 0
       };
     }
-    return { resize: resize, ok: ok, png: png, registro: registro };
-  })();
+    return { resize: resize, ok: ok, png: png, registro: registro, unlock: unlock };
+  }
+  var sig = makeSig({ canvas: 'sig', wrap: 'sig-wrap', ph: 'sig-ph', clear: 'sig-clear', grp: 'grp-firma' });
+  var sig2 = makeSig({ canvas: 'sig2', wrap: 'sig2-wrap', ph: 'sig2-ph', clear: 'sig2-clear', grp: 'grp-firma2', lock: 'sig2-lock', locked: true });
 
   // ---------- Montaje ----------
+  var form = $('form');
   var selF = $('formacion'), selC = $('convocatoria');
   MASTERS.forEach(function(m){ var o = document.createElement('option'); o.value = m.code; o.textContent = m.name; selF.appendChild(o); });
   function fillConvs(){
@@ -471,7 +550,11 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     $('box-transfer').hidden = p !== 'unico';
     $('box-domiciliacion').hidden = !(p === '6' || p === '10');
     $('box-titular-dir').hidden = !$('titular-otro').checked;
+    $('hint-titular').hidden = $('titular-otro').checked;
     $('box-empresa').hidden = empresa() !== 'si';
+    $('box-factura-mia').hidden = empresa() !== 'no';
+    facturaMia();
+    contrato.actualizar();
     if (p === 'unico') fillBank('bank-form');
     if (!$('box-domiciliacion').hidden) sig.resize(); // el lienzo necesita estar visible para medirse
   }
@@ -482,6 +565,79 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
   ['nombre', 'apellidos'].forEach(function(id){ $(id).addEventListener('input', function(){ if (pago() === 'unico') fillBank('bank-form'); }); });
   $('iban').addEventListener('blur', function(){ var s = this.value.replace(/\s+/g, '').toUpperCase(); if (s) this.value = s.replace(/(.{4})/g, '$1 ').trim(); });
   ['sepa', 'privacidad'].forEach(function(id){ $(id).addEventListener('change', function(){ var g = this.closest('.group'); if (g) g.classList.remove('group-invalid'); }); });
+
+  // ---------- Factura a nombre del alumno: se rellena sola con sus datos personales ----------
+  function facturaMia(){
+    if (empresa() !== 'no') return;
+    var nombre = (val('nombre') + ' ' + val('apellidos')).trim(), dir = direccionAlumno();
+    $('box-factura-mia').innerHTML = '<strong>La factura irá a tu nombre.</strong> Usaremos los datos de «Tus datos personales»:<br>' +
+      esc(nombre || '[nombre y apellidos]') + (val('numdoc') ? ' · ' + esc($('tipodoc').value + ' ' + val('numdoc').toUpperCase()) : '') + '<br>' +
+      esc(dir || '[domicilio]');
+  }
+  function direccionAlumno(){
+    var linea2 = (val('cp') + ' ' + val('poblacion')).trim() + (val('provincia') ? ' (' + val('provincia') + ')' : '');
+    return [val('domicilio'), linea2.trim(), val('pais')].filter(function(x){ return x; }).join(', ');
+  }
+
+  // ---------- Contrato: huecos que se rellenan con los datos de la ficha ----------
+  var contrato = (function(){
+    var box = $('ct-box'), leido = false;
+    box.innerHTML = box.innerHTML.replace(/\{\{([A-Z0-9_]+)\}\}/g, function(_, k){ return '<span class="ck" data-k="' + k + '"></span>'; });
+    function hoy(){ return new Date(); }
+    function valores(){
+      var m = master(), conv = selC.value, p = pago(), d = hoy(), f = m && conv && FECHAS[m.code] && FECHAS[m.code][conv];
+      var cal = '';
+      if (p === 'unico') cal = 'Un único pago de ' + euros(imp.unico) + ' (precio aplicable con el 4 % de descuento por pago único) por transferencia bancaria, en un plazo máximo de 15 días.';
+      else if (p === '6' || p === '10'){ var q = imp[p]; cal = q.n + ' cuotas mensuales de ' + euros(q.cuota) + (q.ultima !== q.cuota ? ' (última cuota: ' + euros(q.ultima) + ')' : '') + ' por domiciliación SEPA, el día 15 de cada mes, según el calendario que comunicará archiff.'; }
+      var X = '☒', O = '☐';
+      return {
+        DOMICILIO_ARCHIFF: DOMICILIO_ARCHIFF,
+        NOMBRE_Y_APELLIDOS: (val('nombre') + ' ' + val('apellidos')).trim(),
+        DOCUMENTO: val('numdoc') ? $('tipodoc').value + ' ' + val('numdoc').toUpperCase() : '',
+        DOMICILIO: direccionAlumno(), CORREO: val('email'), TELEFONO: val('telefono'),
+        LUGAR: val('poblacion'), DIA: String(d.getDate()), MES: MESES[d.getMonth()], ANO: String(d.getFullYear()),
+        MASTER: m ? m.name + (conv ? ' · Convocatoria ' + conv : '') : '',
+        FECHA_INICIO: f ? f.inicio : (conv || ''), FECHA_FIN: f ? f.fin : (conv ? 'Según el calendario del máster' : ''),
+        HORARIO: conv ? horario(m, conv) : '',
+        PRECIO_TOTAL: euros(TOTAL) + (CONFIG.earlyBird ? ' (precio con inscripción anticipada)' : '') +
+          (p === 'unico' ? '. Con el 4 % de descuento por pago único, el importe a pagar es de ' + euros(imp.unico) + '.' : ''),
+        RESERVA: '250,00 €',
+        CHK_UNICO: p === 'unico' ? X : O, CHK_6: p === '6' ? X : O, CHK_10: p === '10' ? X : O,
+        CHK_SEPA: p === '6' || p === '10' ? X : O, CHK_TRANSFER: p === 'unico' ? X : O,
+        CALENDARIO: cal,
+        FECHA_FIRMA: ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(),
+        FIRMA_ALUMNO: '(tu firma, debajo de este recuadro)', FIRMA_ARCHIFF: '(firma y sello de archiff)'
+      };
+    }
+    function actualizar(){
+      var v = valores();
+      box.querySelectorAll('.ck').forEach(function(el){
+        var t = v[el.getAttribute('data-k')];
+        var vacio = !t, fijo = /^CHK_|^FIRMA_/.test(el.getAttribute('data-k'));
+        el.textContent = vacio ? '[se completará con tus datos]' : t;
+        el.classList.toggle('vacio', vacio || /^FIRMA_/.test(el.getAttribute('data-k')));
+        if (fijo) el.style.background = 'none';
+      });
+      $('fecha-firma').value = v.FECHA_FIRMA;
+    }
+    function alFinal(){ return box.scrollTop + box.clientHeight >= box.scrollHeight - 12; }
+    function comprobar(){
+      if (leido || !alFinal()) return;
+      leido = true;
+      $('ct-estado').textContent = 'Has llegado al final del contrato. Ya puedes aceptarlo y firmarlo.';
+      $('ct-estado').classList.add('ok');
+      $('grp-leido').classList.remove('group-invalid');
+      $('acepto').disabled = false;
+      sig2.unlock();
+    }
+    box.addEventListener('scroll', comprobar, { passive: true });
+    window.addEventListener('resize', comprobar);
+    return { actualizar: actualizar, valores: valores, leido: function(){ return leido; }, comprobar: comprobar };
+  })();
+  form.addEventListener('input', function(){ facturaMia(); contrato.actualizar(); });
+  form.addEventListener('change', function(){ facturaMia(); contrato.actualizar(); });
+  $('acepto').addEventListener('change', function(){ $('grp-acepto').classList.remove('group-invalid'); });
+  setTimeout(function(){ sig2.resize(); contrato.comprobar(); }, 0);
 
   // Parámetros de la URL: ?formacion=mba&email=...
   try {
@@ -494,7 +650,6 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
   refresh();
 
   // ---------- Validación ----------
-  var form = $('form');
   function fieldOk(f){
     var v = f.value.trim();
     if (f.id === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -525,6 +680,9 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
       grp('grp-firma', sig.ok());
     }
     grp('grp-empresa', !!empresa());
+    grp('grp-leido', contrato.leido());
+    grp('grp-acepto', $('acepto').checked);
+    grp('grp-firma2', sig2.ok());
     grp('grp-priv', $('privacidad').checked);
     return { missing: missing, first: first };
   }
@@ -552,7 +710,8 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
       pais: val('pais'), nacionalidad: val('nacionalidad'), tipoDocumento: $('tipodoc').value, numeroDocumento: val('numdoc').toUpperCase(),
       facturaEmpresa: emp, razonSocial: emp ? val('razon') : '', cif: emp ? val('cif').toUpperCase() : '',
       domicilio: val('domicilio'), poblacion: val('poblacion'), provincia: val('provincia'), codigoPostal: val('cp'),
-      titular: p === 'unico' ? '' : val('titular'), iban: p === 'unico' ? '' : val('iban').replace(/\s+/g, '').toUpperCase(), bic: p === 'unico' ? '' : val('bic').toUpperCase(),
+      empDomicilio: emp ? val('emp-domicilio') : '', empPoblacion: emp ? val('emp-poblacion') : '', empProvincia: emp ? val('emp-provincia') : '', empCodigoPostal: emp ? val('emp-cp') : '',
+      titular: p === 'unico' ? '' : ($('titular-otro').checked ? val('titular') : (val('nombre') + ' ' + val('apellidos')).trim()), iban: p === 'unico' ? '' : val('iban').replace(/\s+/g, '').toUpperCase(), bic: p === 'unico' ? '' : val('bic').toUpperCase(),
       comunicaciones: $('comunicaciones').checked,
       // Mandato SEPA (solo cuotas). La firma va SOLO al script, nunca a HubSpot.
       titularOtro: p !== 'unico' && $('titular-otro').checked,
@@ -562,7 +721,10 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
       titCodigoPostal: p !== 'unico' && $('titular-otro').checked ? val('tit-cp') : '',
       titPais: p !== 'unico' && $('titular-otro').checked ? val('tit-pais') : '',
       sepaFirma: p !== 'unico' ? sig.png() : '',
-      sepaRegistro: p !== 'unico' ? sig.registro() : null
+      sepaRegistro: p !== 'unico' ? sig.registro() : null,
+      // Ficha + contrato: una sola firma del alumno al final
+      contratoAceptado: $('acepto').checked && contrato.leido(),
+      firmaAlumno: sig2.png(), firmaRegistro: sig2.registro()
     };
   }
   function cookie(n){ try { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; } catch (err) { return ''; } }
@@ -608,6 +770,8 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     if (v.missing){
       fe.textContent = v.missing === 1 ? 'Falta 1 dato o hay uno incorrecto. Lo hemos marcado en el formulario.' : 'Faltan ' + v.missing + ' datos o hay alguno incorrecto. Los hemos marcado en el formulario.';
       if ($('grp-firma').classList.contains('group-invalid')) fe.textContent += ' Falta la firma del mandato SEPA: firma en el recuadro.';
+      if ($('grp-leido').classList.contains('group-invalid')) fe.textContent += ' Lee el contrato hasta el final.';
+      else if ($('grp-firma2').classList.contains('group-invalid')) fe.textContent += ' Falta tu firma al final del contrato.';
       fe.classList.add('show');
       if (v.first){ v.first.scrollIntoView({ block: 'center' }); v.first.focus({ preventScroll: true }); }
       return;
