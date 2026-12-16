@@ -18,13 +18,32 @@ var AZUL = '#2222C2';
 var HOJA_REGISTRO = 'Registro de fichas de matrícula';
 var COPIA_AVISOS = 'info@archiff.com';
 var CONTACTO_ALUMNOS = 'vferrer@archiff.com';   // a quién escriben los alumnos con dudas (Vero)
-// Contrato de matrícula: plantilla publicada en la web (sale de _fuentes/contrato.html).
-var CONTRATO_URL = 'https://formularios.archiff.com/matricula/contrato.html';
+// Contrato de matrícula: documento de Google en MATRÍCULAS 2027 «Plantilla contrato de matrícula (no borrar ni mover)».
+// Tiene la cabecera, el pie y el diseño del contrato; el script hace una copia, la rellena, la guarda en PDF y borra la copia.
+// Se genera con _fuentes/contrato.html (mismo texto que ve el alumno en la ficha).
+var CONTRATO_DOC_ID = '1LTHM_q7IDQI_VPzqhjtuoPSPW9lRsaJ_UrFr0Om8sfU';
 // Cuño de archiff (sello con firma). Es PRIVADO: está en Drive, en MATRÍCULAS 2027, nunca en la web ni en GitHub.
 var CUNO_ARCHIVO = 'cuno-archiff.png';
 var DOMICILIO_ARCHIFF = 'Avenida del Oeste 276, 11 · 46010 Valencia (España)';
-// Fechas de inicio y fin de cada máster y convocatoria (aparecen en el contrato). Mantener igual en la ficha.
-var FECHAS = {};
+// Fin previsto de cada máster y convocatoria (aparece en el contrato). El inicio es el mes de la convocatoria
+// mientras no haya día exacto (se puede añadir con inicio: '...'). Confirmado por Julieta el 16/12/2026.
+// Mantener igual en la ficha (_fuentes/matricula-plantilla.html) y en el script (Codigo.gs).
+var FECHAS = {
+  mba:        { 'Abril 2027': { fin: 'Noviembre 2027' } },
+  mia:        { 'Octubre 2027': { fin: 'Mayo 2028' } },
+  da:         { 'Abril 2027': { fin: 'Diciembre 2027' }, 'Octubre 2027': { fin: 'Junio 2028' } },
+  branding:   { 'Abril 2027': { fin: 'Diciembre 2027' }, 'Octubre 2027': { fin: 'Junio 2028' } },
+  dg:         { 'Abril 2027': { fin: 'Diciembre 2027 / enero 2028' }, 'Octubre 2027': { fin: 'Junio 2028' } },
+  retail:     { 'Abril 2027': { fin: 'Diciembre 2027' }, 'Octubre 2027': { fin: 'Junio 2028' } },
+  mobiliario: { 'Octubre 2027': { fin: 'Junio 2028' } },
+  decoracion: { 'Octubre 2027': { fin: 'Junio 2028' } },
+  uxui:       { 'Octubre 2027': { fin: 'Junio 2028' } },
+  motion:     { 'Octubre 2027': { fin: 'Junio 2028' } },
+  eventos:    { 'Octubre 2027': { fin: 'Junio 2028' } },
+  marketing:  { 'Octubre 2027': { fin: 'Junio 2028' } },
+  packaging:  { 'Octubre 2027': { fin: 'Junio 2028' } },
+  dc:         { 'Octubre 2027': { fin: 'Junio 2028' } }
+};
 var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 // Carpeta de cada máster dentro de MATRÍCULAS 2027: "<nombre> (<convocatoria>)"
@@ -141,10 +160,8 @@ function procesarFicha(d, errores) {
   // 1c. Contrato de matrícula firmado (ficha y contrato comparten la firma del alumno)
   var contrato = null;
   paso(errores, 'Contrato', function () {
-    var plantilla = UrlFetchApp.fetch(CONTRATO_URL).getContentText('UTF-8');
     var nombreContrato = 'Contrato matrícula – ' + d.apellidos + ', ' + d.nombre + ' – ' + m.carpeta.replace(/\.$/, '') + '.pdf';
-    var blob = Utilities.newBlob(htmlContrato(d, plantilla, cuno, fecha), 'text/html', 'contrato.html').getAs('application/pdf').setName(nombreContrato);
-    contrato = { archivo: carpeta.createFile(blob) };
+    contrato = { archivo: pdfContrato(d, carpeta, raiz, nombreContrato, fecha) };
     contrato.url = contrato.archivo.getUrl();
   });
   var adjuntos = [archivo.getBlob()];
@@ -249,6 +266,12 @@ function carpetaAlumno(carpetaM, d) {
 }
 
 // Cuño de archiff como imagen incrustada (el conversor a PDF no descarga imágenes). '' si no está en Drive.
+function cunoBlob(raiz) {
+  try {
+    var it = raiz.getFilesByName(CUNO_ARCHIVO);
+    return it.hasNext() ? it.next().getBlob().setName('cuno.png') : null;
+  } catch (err) { return null; }
+}
 function cunoDataUri(raiz) {
   try {
     var it = raiz.getFilesByName(CUNO_ARCHIVO);
@@ -502,7 +525,7 @@ function contratoValores(d, fecha) {
     DOMICILIO: direccionAlumno(d), CORREO: d.email, TELEFONO: d.telefono,
     LUGAR: d.poblacion, DIA: Utilities.formatDate(fecha, ZONA, 'd'), MES: MESES[+Utilities.formatDate(fecha, ZONA, 'M') - 1], ANO: Utilities.formatDate(fecha, ZONA, 'yyyy'),
     MASTER: MASTERS[d.formacionCode].nombre + ' · Convocatoria ' + d.convocatoria,
-    FECHA_INICIO: f ? f.inicio : d.convocatoria, FECHA_FIN: f ? f.fin : 'Según el calendario del máster',
+    FECHA_INICIO: (f && f.inicio) || d.convocatoria, FECHA_FIN: (f && f.fin) || 'Según el calendario del máster',
     HORARIO: d.horario,
     PRECIO_TOTAL: euros(d.precio) + (d.earlyBird ? ' (precio con inscripción anticipada)' : '') +
       (d.pago === 'unico' ? '. Con el 4 % de descuento por pago único, el importe a pagar es de ' + d.importeTexto + '.' : ''),
@@ -514,30 +537,41 @@ function contratoValores(d, fecha) {
   };
 }
 
-function htmlContrato(d, plantilla, cuno, fecha) {
+// Copia la plantilla de Google Docs, rellena los huecos {{X}}, pone las firmas y devuelve el PDF guardado en la carpeta.
+function pdfContrato(d, carpeta, raiz, nombre, fecha) {
   var v = contratoValores(d, fecha);
-  var firma = firmaValida(d.firmaAlumno) ? '<img src="' + d.firmaAlumno + '" style="max-height:60px;max-width:100%">' : '';
-  var sello = cuno ? '<img src="' + cuno + '" style="max-height:60px;max-width:100%">' : '';
-  var cuerpo = plantilla.replace(/<!--[\s\S]*?-->/g, '').replace(/\{\{([A-Z0-9_]+)\}\}/g, function (_, k) {
-    if (k === 'FIRMA_ALUMNO') return firma;
-    if (k === 'FIRMA_ARCHIFF') return sello;
-    return v[k] != null ? esc(v[k]) : '';
-  });
-  var css = 'body{font-family:Arial,Helvetica,sans-serif;color:#111118;margin:28px;font-size:11px;line-height:1.45}' +
-    '.ct-titulo{font-size:15px;font-weight:bold;color:' + AZUL + ';text-align:center;margin:10px 0 2px}' +
-    '.ct-sub{font-size:11px;font-weight:bold;text-align:center;color:#5A5A6B;margin:0 0 12px}' +
-    'h4{font-size:12px;color:' + AZUL + ';margin:14px 0 4px}' + '.ct-h5{font-weight:bold;margin:8px 0 3px}' + 'p{margin:0 0 6px}' +
-    '.ct-sangria{padding-left:14px}' +
-    'table{width:100%;border-collapse:collapse;margin:3px 0 8px}' + 'td,th{border:1px solid #E4E4EE;padding:4px 6px;vertical-align:top;text-align:left;font-size:11px;line-height:1.4}' +
-    '.ct-tabla td:first-child{width:34%;color:#5A5A6B}' + '.ct-cab td:first-child{color:#111118}' + 'th{background:#F1F1FC;color:' + AZUL + '}' +
-    '.ct-caja{background:#F1F1FC;padding:8px 10px;margin:4px 0 8px}' +
-    '.ct-firmas{page-break-inside:avoid}' + '.ct-firmas td{width:50%}' + '.ct-firma{height:64px;margin:3px 0}';
-  return '<html><head><meta charset="utf-8"><style>' + css + '</style></head><body>' +
-    '<table style="border:0;margin:0"><tr><td style="border:0;padding:0">' + logoHtml(24) + '</td>' +
-    '<td style="border:0;padding:0;text-align:right;font-size:11px;color:#5A5A6B">Contrato de matrícula<br>' + esc(d.referencia) + '</td></tr></table>' +
-    '<div style="height:3px;background:' + AZUL + ';margin:10px 0 4px"></div>' + cuerpo +
-    '<p style="font-size:9px;color:#8E8EA3;margin-top:16px">ARCHIFF INTERNATIONAL TECHNOLOGY, S.L. · CIF B72418148 · ' + esc(DOMICILIO_ARCHIFF) + '</p>' +
-    '</body></html>';
+  var copia = DriveApp.getFileById(CONTRATO_DOC_ID).makeCopy('(temporal) ' + nombre.replace(/\.pdf$/, ''), carpeta);
+  try {
+    var doc = DocumentApp.openById(copia.getId());
+    var body = doc.getBody();
+    Object.keys(v).forEach(function (k) {
+      body.replaceText('\\{\\{' + k + '\\}\\}', String(v[k] == null ? '' : v[k]).replace(/[$\\]/g, ''));
+    });
+    ponerImagen(body, 'FIRMA_ALUMNO', firmaValida(d.firmaAlumno) ? blobDeDataUri(d.firmaAlumno, 'firma-alumno.png') : null, 170);
+    ponerImagen(body, 'FIRMA_ARCHIFF', cunoBlob(raiz), 150);
+    body.replaceText('\\{\\{[A-Z0-9_]+\\}\\}', '');   // por si queda algún hueco sin dato
+    doc.saveAndClose();
+    return carpeta.createFile(copia.getAs('application/pdf').setName(nombre));
+  } finally {
+    try { copia.setTrashed(true); } catch (err) { console.warn('No se pudo borrar la copia temporal del contrato: ' + err); }
+  }
+}
+
+function ponerImagen(body, clave, blob, ancho) {
+  var r = body.findText('\\{\\{' + clave + '\\}\\}');
+  if (!r) return;
+  var texto = r.getElement().asText();
+  var parrafo = texto.getParent();
+  texto.deleteText(r.getStartOffset(), r.getEndOffsetInclusive());
+  if (!blob) return;
+  var img = parrafo.asParagraph().appendInlineImage(blob);
+  var w = img.getWidth(), h = img.getHeight();
+  img.setWidth(ancho).setHeight(Math.round(h * ancho / w));
+}
+
+function blobDeDataUri(uri, nombre) {
+  var m = String(uri).match(/^data:([^;]+);base64,(.*)$/);
+  return m ? Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], nombre) : null;
 }
 
 function htmlCorreoAlumno(d, sepa, contrato) {
@@ -694,6 +728,9 @@ function comprobarConfiguracion() {
   console.log('Cuenta que ejecuta: ' + Session.getEffectiveUser().getEmail());
   var raiz = carpetaRaiz();
   console.log('Acceso a "' + raiz.getName() + '": OK');
+  // Al ejecutarlo la primera vez, Google pide permiso para usar Documentos (hace falta para el contrato).
+  console.log('Plantilla del contrato: ' + DocumentApp.openById(CONTRATO_DOC_ID).getName());
+  console.log('Cuño de archiff (' + CUNO_ARCHIVO + '): ' + (cunoBlob(raiz) ? 'OK' : 'FALTA'));
   Object.keys(MASTERS).forEach(function (code) {
     MASTERS[code].convs.forEach(function (conv) {
       var n = nombreCarpeta(code, conv);

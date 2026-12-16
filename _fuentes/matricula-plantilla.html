@@ -116,20 +116,23 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
 .ct-box{max-height:420px;overflow-y:auto;padding:20px 22px;border:1px solid var(--field-line);border-radius:12px;background:#FCFCFE;font-size:14px;line-height:1.55;color:var(--ink);overscroll-behavior:contain}
 .ct-box:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .group-invalid .ct-box{border:2px solid #C2410C}
-.ct-titulo{margin:0;font-size:16px;font-weight:700;color:var(--accent);text-align:center}
-.ct-sub{margin:2px 0 14px;font-size:13px;font-weight:600;text-align:center;color:var(--muted)}
-.ct h4{margin:20px 0 6px;font-size:14px;font-weight:700;color:var(--accent)}
-.ct .ct-h5{margin:12px 0 4px;font-weight:600}
-.ct p{margin:0 0 8px}
-.ct .ct-sangria{padding-left:16px}
-.ct-tabla{width:100%;border-collapse:collapse;margin:4px 0 10px;font-size:13px}
-.ct-tabla td,.ct-tabla th{padding:6px 8px;border:1px solid var(--line);vertical-align:top;text-align:left}
-.ct-tabla td:first-child{width:36%;color:var(--muted)}
-.ct-tabla th{background:var(--accent-soft);color:var(--accent)}
-.ct-cab td:first-child{color:var(--ink)}
-.ct-caja{margin:6px 0 10px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);font-size:13px}
+.ct-titulo{margin:0;font-size:20px;line-height:1.25;font-weight:700;color:var(--accent)}
+.ct-sub{margin:4px 0 16px;padding-bottom:10px;border-bottom:3px solid var(--accent);font-size:13px;color:var(--muted)}
+.ct h4{margin:22px 0 8px;padding-bottom:3px;border-bottom:1.5px solid var(--accent);font-size:15px;font-weight:700;color:var(--accent)}
+.ct .ct-h5{margin:12px 0 4px}
+.ct p{margin:0 0 8px;text-align:justify}
+.ct .ct-cl{padding-left:36px;text-indent:-36px}
+.ct .ct-n{display:inline-block;width:36px;text-indent:0;color:var(--accent)}
+.ct .ct-sangria{padding-left:54px;text-indent:-16px}
+.ct .ct-sangria::before{content:"•";display:inline-block;width:16px;text-indent:0;color:var(--accent)}
+.ct-tabla{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:13px}
+.ct-tabla td,.ct-tabla th{padding:7px 10px;border:1px solid #D5D7EE;vertical-align:middle;text-align:left}
+.ct-tabla td:first-child{width:33%;background:#EEEFFC;color:var(--accent)}
+.ct-caja{margin:8px 0 12px;padding:10px 14px;border-left:4px solid var(--accent);background:#F4F4FB;font-size:13px;text-align:justify}
+.ct-caja-t{display:block;margin-bottom:4px;font-weight:400;color:var(--accent)}
 .ct-firmas{width:100%;border-collapse:collapse;font-size:13px}
-.ct-firmas td{width:50%;padding:8px;vertical-align:top;border:1px solid var(--line)}
+.ct-firmas td{width:50%;padding:6px 8px 6px 0;vertical-align:top}
+.ct-firmas strong{font-weight:400;color:var(--accent)}
 .ct-firma{height:46px;margin:4px 0;color:var(--muted);font-style:italic;font-size:12px}
 .ck{font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 3px}
 .ck.vacio{color:var(--muted);font-weight:500;font-style:italic}
@@ -380,7 +383,25 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
     { code: 'dc',         name: 'Máster en Dirección Creativa', siglas: 'DIRECCIÓN CREATIVA', convs: ['Octubre 2027'] }
   ];
   // Fechas de inicio y fin de cada máster y convocatoria (aparecen en el contrato). Mantener igual en Codigo.gs.
-  var FECHAS = {};
+  // Fin previsto de cada máster y convocatoria (aparece en el contrato). El inicio es el mes de la convocatoria
+  // mientras no haya día exacto (se puede añadir con inicio: '...'). Confirmado por Julieta el 16/12/2026.
+  // Mantener igual en la ficha (_fuentes/matricula-plantilla.html) y en el script (Codigo.gs).
+  var FECHAS = {
+    mba:        { 'Abril 2027': { fin: 'Noviembre 2027' } },
+    mia:        { 'Octubre 2027': { fin: 'Mayo 2028' } },
+    da:         { 'Abril 2027': { fin: 'Diciembre 2027' }, 'Octubre 2027': { fin: 'Junio 2028' } },
+    branding:   { 'Abril 2027': { fin: 'Diciembre 2027' }, 'Octubre 2027': { fin: 'Junio 2028' } },
+    dg:         { 'Abril 2027': { fin: 'Diciembre 2027 / enero 2028' }, 'Octubre 2027': { fin: 'Junio 2028' } },
+    retail:     { 'Abril 2027': { fin: 'Diciembre 2027' }, 'Octubre 2027': { fin: 'Junio 2028' } },
+    mobiliario: { 'Octubre 2027': { fin: 'Junio 2028' } },
+    decoracion: { 'Octubre 2027': { fin: 'Junio 2028' } },
+    uxui:       { 'Octubre 2027': { fin: 'Junio 2028' } },
+    motion:     { 'Octubre 2027': { fin: 'Junio 2028' } },
+    eventos:    { 'Octubre 2027': { fin: 'Junio 2028' } },
+    marketing:  { 'Octubre 2027': { fin: 'Junio 2028' } },
+    packaging:  { 'Octubre 2027': { fin: 'Junio 2028' } },
+    dc:         { 'Octubre 2027': { fin: 'Junio 2028' } }
+  };
   var DOMICILIO_ARCHIFF = 'Avenida del Oeste 276, 11 · 46010 Valencia (España)';
   var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   var BANK = [['Banco', 'BANKINTER'], ['IBAN', 'ES11 0128 0625 0601 0004 6592'], ['BIC/SWIFT', 'BKBKESMMXXX'], ['Titular', 'ARCHIFF INTERNATIONAL TECHNOLOGY SL']];
@@ -597,7 +618,7 @@ h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:va
         DOMICILIO: direccionAlumno(), CORREO: val('email'), TELEFONO: val('telefono'),
         LUGAR: val('poblacion'), DIA: String(d.getDate()), MES: MESES[d.getMonth()], ANO: String(d.getFullYear()),
         MASTER: m ? m.name + (conv ? ' · Convocatoria ' + conv : '') : '',
-        FECHA_INICIO: f ? f.inicio : (conv || ''), FECHA_FIN: f ? f.fin : (conv ? 'Según el calendario del máster' : ''),
+        FECHA_INICIO: (f && f.inicio) || conv || '', FECHA_FIN: (f && f.fin) || (conv ? 'Según el calendario del máster' : ''),
         HORARIO: conv ? horario(m, conv) : '',
         PRECIO_TOTAL: euros(TOTAL) + (CONFIG.earlyBird ? ' (precio con inscripción anticipada)' : '') +
           (p === 'unico' ? '. Con el 4 % de descuento por pago único, el importe a pagar es de ' + euros(imp.unico) + '.' : ''),
